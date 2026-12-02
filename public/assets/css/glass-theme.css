@@ -1,0 +1,139 @@
+:root {
+    --primary-red: #ff3b5c;
+    --primary-purple: #7b2cbf;
+    --soft-purple: #9d4edd;
+    --glass-bg: rgba(255, 255, 255, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.65);
+    --text-dark: #2b193d;
+}
+
+body.glass-body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ff4d6d 0%, #c77dff 50%, #7209b7 100%);
+    background-attachment: fixed;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: var(--text-dark);
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Dekorasi gelembung ceria di latar belakang */
+body.glass-body::before,
+body.glass-body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    z-index: -1;
+    filter: blur(50px);
+}
+
+body.glass-body::before {
+    width: 320px;
+    height: 320px;
+    background: rgba(255, 255, 255, 0.35);
+    top: -60px;
+    left: -60px;
+}
+
+body.glass-body::after {
+    width: 380px;
+    height: 380px;
+    background: rgba(255, 77, 109, 0.45);
+    bottom: -80px;
+    right: -80px;
+}
+
+/* Kartu Glassmorphism */
+.glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 2px solid var(--glass-border);
+    border-radius: 24px;
+    box-shadow: 0 12px 32px rgba(58, 12, 163, 0.2);
+}
+
+.glass-navbar {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Input & Form Ramah Anak */
+.glass-input {
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid #e0aaff;
+    border-radius: 14px;
+    padding: 10px 15px;
+    transition: all 0.25s ease;
+}
+
+.glass-input:focus {
+    background: #ffffff;
+    border-color: var(--primary-red);
+    box-shadow: 0 0 0 0.25rem rgba(255, 59, 92, 0.2);
+}
+
+/* Tombol Gradasi Merah - Ungu */
+.btn-kid-gradient {
+    background: linear-gradient(45deg, var(--primary-red), var(--primary-purple));
+    border: none;
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 14px;
+    padding: 10px 20px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-kid-gradient:hover {
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(123, 44, 191, 0.35);
+}
+
+.badge-jenjang {
+    background: linear-gradient(45deg, #ff758f, #9d4edd);
+    color: #fff;
+    border-radius: 12px;
+    padding: 5px 12px;
+}
+
+/* Kartu Buku & Animasi Hover */
+.book-card {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.book-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 18px 35px rgba(90, 24, 154, 0.25) !important;
+    border-color: rgba(255, 59, 92, 0.45);
+}
+
+.book-cover-box {
+    height: 250px;
+    width: 100%;
+    background: linear-gradient(145deg, #f3e8ff 0%, #ffe5ec 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 14px;
+    position: relative;
+}
+
+.book-cover-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.book-card:hover .book-cover-img {
+    transform: scale(1.07) rotate(-1.5deg);
+    box-shadow: 0 12px 22px rgba(90, 24, 154, 0.28);
+}
