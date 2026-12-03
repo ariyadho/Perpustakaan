@@ -45,8 +45,8 @@
                                                 title="Edit Kategori"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#editCategoryModal"
-                                                data-id="<?= $cat['id'] ?>"
-                                                data-nama="<?= esc($cat['nama_kategori']) ?>">
+                                                data-id="<?= (int) $cat['id'] ?>"
+        					data-nama="<?= esc($cat['nama_kategori'], 'attr') ?>">
                                                 <i class="fa-solid fa-pen"></i>
                                             </button>
                                             <a href="<?= base_url('admin/categories/delete/' . $cat['id']) ?>"

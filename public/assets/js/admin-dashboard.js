@@ -107,6 +107,26 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // =========================================================================
+    // 3B. MODAL EDIT KATEGORI
+    // =========================================================================
+    const editCategoryModalEl = document.getElementById('editCategoryModal');
+    editCategoryModalEl?.addEventListener('show.bs.modal', function (event) {
+        const btn = event.relatedTarget;
+        if (!btn) return;
+
+        const form = document.getElementById('editCategoryForm');
+        const baseAdminUrl = window.ADMIN_BASE_URL || (window.location.origin + '/admin');
+        if (form) {
+            form.action = `${baseAdminUrl}/categories/update/${btn.dataset.id}`;
+        }
+
+        const namaInput = document.getElementById('edit_nama_kategori');
+        if (namaInput) {
+            namaInput.value = btn.dataset.nama || '';
+        }
+    });
+
+    // =========================================================================
     // 4. MANAJEMEN KOLEKSI BUKU: FILTER, SORTING, PAGINASI & BULK DELETE
     // =========================================================================
     const booksTbody      = document.getElementById('adminBooksTbody');

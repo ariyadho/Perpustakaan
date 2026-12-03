@@ -52,13 +52,16 @@ class HomeController extends BaseController
                      ->getResultArray();
             $bookmarkedIds = array_column($bm, 'book_id');
         }
+        
+        $books = $bookModel->paginate($perPage);
+        $pager = $bookModel->pager;
 
         $data = [
             'title'         => 'Perpustakaan Digital Ceria',
-            'books'         => $bookModel->paginate($perPage), // Otomatis membaca ?page=X
-            'pager'         => $bookModel->pager,
+            'books'         => $books, // Otomatis membaca ?page=X
+            'pager'         => $pager,
             'perPage'       => $perPage,
-            'totalBooks'    => $bookModel->pager->getTotal(),
+            'totalBooks'    => $pager->getTotal(),
             'categories'    => $db->table('categories')->get()->getResultArray(),
             'bookmarkedIds' => $bookmarkedIds,
             'filter'        => [

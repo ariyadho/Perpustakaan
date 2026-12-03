@@ -9,7 +9,7 @@
     
     <link rel="stylesheet" href="<?= base_url('assets/css/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= base_url('assets/fontawesome/css/all.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/glass-theme.css?v=2') ?>">
+    <link rel="stylesheet" href="<?= base_url('assets/css/glass-theme.css?v=3') ?>">
 </head>
 <body class="glass-body">
 
@@ -199,22 +199,21 @@
             }
         }
 
-        // Bangun URL dari form filter (halaman kembali ke 1)
-        function buildFilterUrl() {
-            const url = new URL(filterForm.action, window.location.origin);
-            const params = new URLSearchParams();
+       // Bangun URL relatif dari form filter (bebas bentrok http/https)
+      function buildFilterUrl() {
+         const params = new URLSearchParams();
 
-            if (inputJenjang.value) params.set('jenjang', inputJenjang.value);
-            if (selectKelas.value) params.set('kelas', selectKelas.value);
-            if (selectKategori.value) params.set('kategori', selectKategori.value);
-            if (inputKeyword.value.trim()) params.set('q', inputKeyword.value.trim());
-            if (inputPerPage.value && inputPerPage.value !== '12') {
-                params.set('per_page', inputPerPage.value);
-            }
+         if (inputJenjang.value) params.set('jenjang', inputJenjang.value);
+         if (selectKelas.value) params.set('kelas', selectKelas.value);
+         if (selectKategori.value) params.set('kategori', selectKategori.value);
+         if (inputKeyword.value.trim()) params.set('q', inputKeyword.value.trim());
+         
+         // Selalu sertakan per_page (termasuk 12) agar query string konsisten
+         params.set('per_page', inputPerPage.value || '12');
 
-            url.search = params.toString();
-            return url.toString();
-        }
+         const queryString = params.toString();
+         return window.location.pathname + (queryString ? '?' + queryString : '');
+     }
 
         // Ambil konten rak buku via AJAX
         async function fetchBooks(targetUrl, pushHistory = true) {
@@ -280,14 +279,20 @@
         });
 
         resultsContainer.addEventListener('click', function (e) {
-            // Tangkap klik tombol pagination halaman 2, 3, prev, next
-            const pageLink = e.target.closest('#ajaxPaginationBox a');
-            if (pageLink && pageLink.href) {
-                e.preventDefault();
-                fetchBooks(pageLink.href);
-                resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
+	        const pageLink = e.target.closest('#ajaxPaginationBox a, .pagination a');
+	        if (pageLink && pageLink.getAttribute('href')) {
+	            e.preventDefault();
+
+	            const parsedUrl = new URL(pageLink.href, window.location.origin);
+	            if (!parsedUrl.searchParams.has('per_page')) {
+	                parsedUrl.searchParams.set('per_page', inputPerPage.value || '12');
+	            }
+
+	            const targetRelativeUrl = window.location.pathname + '?' + parsedUrl.searchParams.toString();
+	            fetchBooks(targetRelativeUrl);
+	            resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	        }
+	    });
 
         // 5. Toggle favorit (bookmark) via AJAX agar tidak reload halaman
         resultsContainer.addEventListener('submit', async function (e) {
