@@ -1,69 +1,151 @@
-# CodeIgniter 4 Application Starter
+# PerpusCeria — Sistem Perpustakaan Digital Lokal
 
-## What is CodeIgniter?
+**PerpusCeria** adalah aplikasi perpustakaan digital berbasis web yang dibangun menggunakan **CodeIgniter 4** dan dirancang untuk berjalan 100% *offline* di server lokal (**Debian** / jaringan LAN sekolah atau komunitas). Aplikasi ini ditujukan bagi siswa jenjang **SD/MI, SMP, SMA**, maupun **masyarakat umum**, dengan tampilan antarmuka *Glassmorphism* (Merah-Putih-Ungu) yang responsif dan ramah anak.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+---
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## Fitur Utama
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+### 1. Halaman Utama & Katalog Publik
+- **Flipbook Reader Interaktif 3D:** Animasi membuka dan membalik halaman buku secara nyata menggunakan **PDF.js** (`.mjs`) dan **StPageFlip**, dilengkapi fitur *Jump to Page* (lompat halaman), *Zoom In/Out*, mode layar penuh (*Fullscreen*), navigasi *keyboard*, dan efek suara membalik kertas (*Web Audio API* / `.mp3` lokal).
+- **Pembatasan Pratinjau (Preview):** Pengunjung tanpa akun (tamu) dapat membaca maksimal **2 halaman pertama** sebagai pratinjau; pengguna terdaftar mendapatkan akses baca penuh serta fitur unduh PDF.
+- **Live Search & Filter Dinamis (AJAX):** Pencarian judul/penulis secara *real-time* (jeda *debounce* 300ms), filter jenjang (**SD/MI, SMP, SMA, Umum**), filter **Target Kelas** (Kelas 1–12), filter kategori, dan *pagination* dinamis (**10 / 20 / 30** buku per halaman).
+- **Indikator & Toggle Favorit:** Penanda visual status favorit pada sampul buku dengan notifikasi *Toast* tanpa memuat ulang halaman.
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+### 2. Autentikasi & Hak Akses (Role-Based)
+- **Registrasi Praktis:** Pendaftaran anggota baru tanpa memerlukan email maupun NISN (cukup nama lengkap, *username*, kategori jenjang, dan kata sandi).
+- **3 Tingkatan Peran:** `superadmin` (dikonfigurasi melalui `.env`), `admin`, dan `user`.
 
-## Installation & updates
+### 3. Dashboard User (Siswa & Umum)
+- **Gamifikasi Lencana Baca (*Reading Badges*):** Penghargaan otomatis berdasarkan jumlah buku yang dibaca (*Pembaca Baru*, *Kutu Buku Pemula*, *Penjelajah Cerita*, *Bintang Perpustakaan*).
+- **Lanjutkan Membaca:** Menyimpan dan melanjutkan halaman terakhir yang dibaca secara otomatis.
+- **Buku Favorit (*Bookmark*):** Manajemen daftar bacaan simpanan secara *real-time*.
+- **Pengaturan Akun Mandiri:** Pembaruan profil dan kata sandi pengguna.
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+### 4. Dashboard Admin & Pemeliharaan Sistem
+- **Statistik & Laporan:** Ringkasan jumlah buku, anggota per jenjang, statistik pengunjung harian, serta daftar **5 Buku Terpopuler**.
+- **Manajemen Koleksi Buku:** Unggah PDF, ekstraksi sampul otomatis dari Halaman 1 PDF (atau unggah gambar terpisah), pembersihan *slug* ASCII otomatis, filter multi-kriteria, paginasi tabel, edit buku, dan hapus buku.
+- **Manajemen Kategori & Pengguna:** Kelola kategori, aktivasi/nonaktif akun anggota, pengaturan *role* (khusus Superadmin), dan reset kata sandi siswa satu klik ke `12345`.
+- **Log & Maintenance:** Pemantauan *Activity Logs*, *Visitor Logs*, serta fitur pembersihan file *session* dan *system logs* CI4.
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+---
 
-## Setup
+## Teknologi & Aset Lokal (100% Offline-Ready)
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+Seluruh pustaka *frontend* disimpan secara lokal di `public/assets/` tanpa ketergantungan CDN internet:
+- **Backend:** PHP 8.1+ (mendukung hingga PHP 8.6) & CodeIgniter 4.7
+- **Database:** MariaDB / MySQL
+- **Frontend UI:** Bootstrap 5.3.3 & Font Awesome 6.5.2 (termasuk Favicon SVG)
+- **PDF & Flipbook Engine:** Mozilla PDF.js v4+ (`pdf.mjs` & `pdf.worker.mjs`) dan StPageFlip v2.0.7 (`page-flip.browser.js`)
 
-## Important Change with index.php
+---
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+## Struktur Direktori Utama
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+```text
+perpus/
+├── app/
+│   ├── Config/             # Routes, Filters (RoleFilter), Pager
+│   ├── Controllers/
+│   │   ├── AdminDashboardController.php
+│   │   ├── AuthController.php
+│   │   ├── BookReaderController.php
+│   │   ├── DownloadController.php
+│   │   ├── HomeController.php
+│   │   └── MemberDashboardController.php
+│   ├── Database/
+│   │   ├── Migrations/     # users, categories, books, reading_logs, bookmarks, system_logs
+│   │   └── Seeds/          # SuperAdminSeeder
+│   ├── Models/             # BookModel, dll.
+│   └── Views/
+│       ├── admin/          # Layouts, sidebar, modal edit, dan modular tabs
+│       ├── home/           # Katalog utama, detail buku, & partial book_grid
+│       ├── member/         # Dashboard siswa/umum
+│       └── reader/         # Tampilan Flipbook Reader
+├── public/
+│   ├── assets/
+│   │   ├── audio/          # page-flip.mp3 (opsional, ada fallback Web Audio API)
+│   │   ├── css/            # bootstrap.min.css, glass-theme.css, flipbook.css, admin-dashboard.css
+│   │   ├── js/             # bootstrap.bundle.min.js, flipbook-reader.js, admin-dashboard.js
+│   │   └── vendor/         # fontawesome/, pdfjs/ (.mjs), page-flip/
+│   └── uploads/
+│       └── covers/         # Gambar sampul buku publik
+└── writable/
+    └── uploads/
+        └── books/          # Penyimpanan aman file PDF asli (di luar akses publik langsung)
 
-**Please** read the user guide for a better explanation of how CI4 works!
 
-## Repository Management
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+Panduan Instalasi di Server Lokal Debian
+1. Kebutuhan Sistem
 
-## Server Requirements
+Pastikan paket berikut sudah terpasang di server Debian:
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+    Apache2 (dengan mod_rewrite) atau Nginx
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+    PHP 8.1+ dengan ekstensi: php-intl, php-mbstring, php-json, php-mysql, php-gd, php-xml, php-curl, php-iconv
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+    MariaDB / MySQL Server
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+    Composer
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+2. Konfigurasi Environment (.env)
+
+Salin file env menjadi .env, lalu sesuaikan pengaturan database, environment, dan kredensial Superadmin:
+Code snippet
+
+CI_ENVIRONMENT = production
+
+app.baseURL = 'http://localhost'
+
+database.default.hostname = localhost
+database.default.database = db_perpustakaan
+database.default.username = root
+database.default.password = password_db_anda
+database.default.DBDriver = MySQLi
+
+# Kredensial Awal Superadmin
+SUPERADMIN_NAME = "Super Administrator"
+SUPERADMIN_USERNAME = "superadmin"
+SUPERADMIN_PASSWORD = "PasswordKuatServerLokal2026!"
+
+3. Migrasi Database & Seeder Superadmin
+
+Jalankan perintah berikut di direktori utama proyek:
+Bash
+
+composer install --no-dev
+php spark migrate
+php spark db:seed SuperAdminSeeder
+
+4. Pengaturan Folder & Hak Akses (Permissions)
+
+Buat direktori penyimpanan buku dan sampul, lalu berikan hak akses kepada user web server Debian (www-data):
+Bash
+
+mkdir -p writable/uploads/books public/uploads/covers
+chown -R www-data:www-data writable public/uploads public/assets
+chmod -R 775 writable public/uploads
+
+5. Konfigurasi Web Server & PHP (php.ini)
+
+    Dukungan ES Module (.mjs): Pastikan web server mengenali ekstensi .mjs agar PDF.js berjalan lancar:
+
+        Apache (public/.htaccess): Tambahkan AddType application/javascript .mjs
+
+        Nginx (/etc/nginx/mime.types): Tambahkan mjs pada tipe application/javascript
+
+    Batas Ukuran Unggahan PDF (/etc/php/8.x/apache2/php.ini atau fpm/php.ini):
+    Ini, TOML
+
+    upload_max_filesize = 64M
+    post_max_size = 64M
+    memory_limit = 256M
+
+    Domain Lokal (http://perpus.local) via Avahi mDNS (Opsional):
+    Bash
+
+    sudo apt update && sudo apt install avahi-daemon -y
+    sudo hostnamectl set-hostname perpus
+    sudo systemctl restart avahi-daemon apache2
