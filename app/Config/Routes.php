@@ -15,9 +15,10 @@ $routes->group('member', ['filter' => 'role:user,admin,superadmin'], function ($
 });
 
 // Halaman baca flipbook
-$routes->get('baca/(:segment)', 'BookReaderController::read/$1');
 $routes->get('buku/(:segment)', 'HomeController::detail/$1');
 $routes->get('download/(:segment)', 'DownloadController::book/$1');
+$routes->get('baca/live-config', 'BookReaderController::getLiveReaderConfig');
+$routes->get('baca/(:segment)', 'BookReaderController::read/$1');
 
 // Endpoint stream PDF (mencegah akses langsung ke folder file)
 $routes->get('stream-pdf/(:segment)', 'BookReaderController::streamPdf/$1');

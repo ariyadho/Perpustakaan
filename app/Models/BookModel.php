@@ -23,5 +23,6 @@ class BookModel extends Model
         'cover_image',
         'file_pdf',
         'jumlah_halaman_preview',
+        'is_live_readable',
     ];
 }

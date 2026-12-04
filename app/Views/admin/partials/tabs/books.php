@@ -168,6 +168,7 @@
                                         data-penerbit="<?= esc($b['penerbit'] ?? '', 'attr') ?>"
                                         data-tahun="<?= esc($b['tahun_terbit'] ?? '', 'attr') ?>"
                                         data-sinopsis="<?= esc($b['sinopsis'] ?? '', 'attr') ?>"
+                                        data-live="<?= (int) ($b['is_live_readable'] ?? 0) ?>"
                                         data-preview="<?= (int) $b['jumlah_halaman_preview'] ?>">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
@@ -266,6 +267,15 @@
                         <div class="col-12">
                             <label class="form-label small fw-bold">Sinopsis</label>
                             <textarea name="sinopsis" id="edit_book_sinopsis" class="form-control glass-input" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check form-switch p-2 px-3 rounded-3 bg-light border">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" role="switch"
+                                    name="is_live_readable" id="edit_book_live" value="1">
+                                <label class="form-check-label small fw-bold" for="edit_book_live">
+                                    <i class="fa-solid fa-headset text-primary me-1"></i> Bisa Baca Live (AI)
+                                </label>
+                            </div>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold">Ganti Gambar Sampul (Opsional)</label>

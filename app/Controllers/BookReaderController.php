@@ -73,11 +73,49 @@ class BookReaderController extends BaseController
             ob_end_clean();
         }
 
-        return $this->response
-            ->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'inline; filename="' . $book['slug'] . '.pdf"')
-            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
-            ->setBody(file_get_contents($filePath));
+        $fileSize = filesize($filePath);
+        $start    = 0;
+        $end      = $fileSize - 1;
+        $length   = $fileSize;
+
+        header('Content-Type: application/pdf');
+        header('Accept-Ranges: bytes');
+        header('Content-Disposition: inline; filename="' . $book['slug'] . '.pdf"');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+
+        if (isset($_SERVER['HTTP_RANGE'])) {
+            if (preg_match('/bytes=(\d+)-(\d*)/', $_SERVER['HTTP_RANGE'], $matches)) {
+                $start = (int) $matches[1];
+                if ($matches[2] !== '') {
+                    $end = (int) $matches[2];
+                }
+            }
+
+            if ($start > $end || $start >= $fileSize) {
+                http_response_code(416);
+                header("Content-Range: bytes */{$fileSize}");
+                exit;
+            }
+
+            $length = $end - $start + 1;
+            http_response_code(206);
+            header("Content-Range: bytes {$start}-{$end}/{$fileSize}");
+        }
+
+        header("Content-Length: {$length}");
+
+        $fp = fopen($filePath, 'rb');
+        fseek($fp, $start);
+        $buffer = 8192;
+        while (! feof($fp) && ($pos = ftell($fp)) <= $end) {
+            if ($pos + $buffer > $end) {
+                $buffer = $end - $pos + 1;
+            }
+            echo fread($fp, $buffer);
+            flush();
+        }
+        fclose($fp);
+        exit;
     }
 
     public function saveProgress()
@@ -111,5 +149,31 @@ class BookReaderController extends BaseController
         }
 
         return $this->response->setJSON(['status' => 'success']);
+    }
+
+    public function getLiveReaderConfig()
+    {
+        if (! session()->get('isLoggedIn')) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Silakan login untuk menggunakan fitur Asisten Baca Gemini Live.'
+            ]);
+        }
+
+        $apiKey = (string) env('GEMINI_API_KEY', '');
+        if ($apiKey === '') {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'  => 'error',
+                'message' => 'GEMINI_API_KEY belum diatur di file .env server.'
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'wsUrl'  => 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=' . $apiKey,
+            'model'  => 'models/gemini-3.8-live',
+            //'model'  => 'models/gemini-2.5-flash-native-audio-preview-12-2025',
+            'voice'  => 'Aoede'
+        ]);
     }
 }

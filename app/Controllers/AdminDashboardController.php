@@ -218,6 +218,7 @@ class AdminDashboardController extends BaseController
             'jumlah_halaman_preview' => (int) ($this->request->getPost('jumlah_halaman_preview') ?: 5),
             'created_at'             => date('Y-m-d H:i:s'),
             'updated_at'             => date('Y-m-d H:i:s'),
+            'is_live_readable'       => $this->request->getPost('is_live_readable') ? 1 : 0,
         ]);
 
         if (function_exists('catat_aktivitas')) {
@@ -255,6 +256,7 @@ class AdminDashboardController extends BaseController
             'target_kelas'           => ($kelas !== '') ? esc($kelas) : null,
             'jumlah_halaman_preview' => (int) ($this->request->getPost('jumlah_halaman_preview') ?: 2),
             'updated_at'             => date('Y-m-d H:i:s'),
+            'is_live_readable'       => $this->request->getPost('is_live_readable') ? 1 : 0,
         ];
 
         // Ganti sampul jika admin mengunggah gambar baru

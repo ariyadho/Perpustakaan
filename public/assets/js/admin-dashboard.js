@@ -82,6 +82,10 @@ document.addEventListener('DOMContentLoaded', function () {
     editBookModalEl?.addEventListener('show.bs.modal', function (event) {
         const btn = event.relatedTarget;
         if (!btn) return;
+        const editLiveEl = document.getElementById('edit_book_live');
+        if (editLiveEl) {
+            editLiveEl.checked = (btn.dataset.live === '1');
+        }
 
         const form = document.getElementById('editBookForm');
         const baseAdminUrl = window.ADMIN_BASE_URL || (window.location.origin + '/admin');

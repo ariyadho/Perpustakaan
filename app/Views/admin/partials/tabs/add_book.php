@@ -64,6 +64,15 @@
                     <label class="form-label small fw-bold">Sinopsis / Deskripsi Singkat</label>
                     <textarea name="sinopsis" class="form-control glass-input" rows="2"></textarea>
                 </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check form-switch p-2 px-3 rounded-3 bg-white bg-opacity-75 border w-100">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" role="switch"
+                            name="is_live_readable" id="add_is_live_readable" value="1">
+                        <label class="form-check-label small fw-bold" for="add_is_live_readable">
+                            <i class="fa-solid fa-headset text-primary me-1"></i> Bisa Baca Live (AI)
+                        </label>
+                    </div>
+                </div>
 
                 <!-- Pilihan Sampul Buku -->
                 <div class="col-12">

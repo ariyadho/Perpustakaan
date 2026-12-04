@@ -15,10 +15,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const jumpInput     = document.getElementById('jump-page-input');
     const btnJump       = document.getElementById('btn-jump-page');
 
-    // Nonaktifkan klik kanan di area baca
     document.addEventListener('contextmenu', event => event.preventDefault());
-
-    // Set path worker PDF.js ke file .mjs lokal
     pdfjsLib.GlobalWorkerOptions.workerSrc = config.workerSrc;
 
     // --- 1. PENGATURAN EFEK SUARA KERTAS ---
@@ -79,15 +76,13 @@ document.addEventListener('DOMContentLoaded', async function () {
     });
 
     // --- 2. PENGATURAN ZOOM & AUTO-FIT FULLSCREEN ---
-    let baseScale      = 1.0; // Skala otomatis (1.0 saat normal, otomatis membesar saat fullscreen)
-    let userZoomOffset = 0.0; // Penyesuaian manual dari tombol + / -
+    let baseScale      = 1.0;
+    let userZoomOffset = 0.0;
     const zoomTextEl   = document.getElementById('zoom-level-text');
 
     function applyTransformScale() {
         const finalScale = Math.max(0.5, Math.min(2.8, baseScale + userZoomOffset));
         zoomStage.style.transform = `scale(${finalScale.toFixed(3)})`;
-
-        // Aktifkan scroll hanya jika pengguna memperbesar melebihi batas layar
         wrapperEl.classList.toggle('is-zoomed', userZoomOffset > 0.05);
 
         if (zoomTextEl) {
@@ -105,11 +100,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         const navEl    = document.querySelector('nav.navbar');
         const footerEl = document.querySelector('footer');
-
         const navHeight    = navEl ? navEl.offsetHeight : 52;
         const footerHeight = footerEl ? footerEl.offsetHeight : 52;
 
-        // Gunakan tinggi viewport aktual (visualViewport atau innerHeight) dikurangi navbar & footer
         const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         const viewportW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
 
@@ -122,7 +115,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         const scaleX = availWidth / bookWidth;
         const scaleY = availHeight / bookHeight;
 
-        // Ambil skala yang pas agar buku penuh tetapi tidak menabrak tombol navigasi bawah
         baseScale = Math.max(0.6, Math.min(scaleX, scaleY));
         userZoomOffset = 0.0;
         applyTransformScale();
@@ -165,29 +157,32 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (fullscreenIcon) {
             fullscreenIcon.className = isFs ? 'fa-solid fa-compress text-danger' : 'fa-solid fa-expand';
         }
-        // Beri jeda singkat agar transisi tinggi layar penuh selesai sebelum menghitung skala
         setTimeout(recalculateScreenFit, 120);
     });
 
     window.addEventListener('resize', () => {
-        if (document.fullscreenElement) {
-            recalculateScreenFit();
-        }
-    });
-    
-    window.addEventListener('orientationchange', () => {
-        if (document.fullscreenElement) {
-            setTimeout(recalculateScreenFit, 200);
-        }
+        if (document.fullscreenElement) recalculateScreenFit();
     });
 
-    // --- 4. MEMUAT & MERENDER PDF KE STPAGEFLIP ---
+    window.addEventListener('orientationchange', () => {
+        if (document.fullscreenElement) setTimeout(recalculateScreenFit, 200);
+    });
+
+    // --- 4. LAZY LOAD & RENDER PDF (TAMPIL INSTAN TANPA TUNGGU SEMUA HALAMAN) ---
     try {
         if (typeof St === 'undefined' || !St.PageFlip) {
             throw new Error('Library animasi StPageFlip (page-flip.browser.js) tidak ditemukan.');
         }
 
-        const loadingTask = pdfjsLib.getDocument(config.pdfUrl);
+        loaderText.textContent = 'Membuka sampul buku...';
+
+        // Gunakan Range Request agar halaman pertama tampil tanpa mengunduh seluruh file
+        const loadingTask = pdfjsLib.getDocument({
+            url: config.pdfUrl,
+            rangeChunkSize: 65536,
+            disableAutoFetch: true
+        });
+
         const pdfDoc = await loadingTask.promise;
         const totalPdfPages = pdfDoc.numPages;
 
@@ -195,32 +190,26 @@ document.addEventListener('DOMContentLoaded', async function () {
             ? totalPdfPages
             : Math.min(config.maxPreview, totalPdfPages);
 
+        const pageContainers = [];
+        const renderedPages  = new Set();
+        const renderingPages = new Set();
+
         for (let pageNum = 1; pageNum <= pagesToRender; pageNum++) {
-            loaderText.textContent = `Merender halaman ${pageNum} dari ${pagesToRender}...`;
-
-            const page = await pdfDoc.getPage(pageNum);
-            // Gunakan scale 2.0 agar tetap tajam dan jernih saat diperbesar ke Fullscreen
-            const viewport = page.getViewport({ scale: 2.0 });
-
             const pageDiv = document.createElement('div');
             pageDiv.className = 'page-canvas-container';
             if (pageNum === 1) pageDiv.setAttribute('data-density', 'hard');
 
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
+            pageDiv.innerHTML = `
+                <div class="page-placeholder text-muted small d-flex flex-column align-items-center justify-content-center h-100">
+                    <div class="spinner-border spinner-border-sm text-secondary mb-2" role="status"></div>
+                    <span>Halaman ${pageNum}</span>
+                </div>
+            `;
 
-            await page.render({
-                canvasContext: context,
-                viewport: viewport
-            }).promise;
-
-            pageDiv.appendChild(canvas);
             bookContainer.appendChild(pageDiv);
+            pageContainers[pageNum] = pageDiv;
         }
 
-        // Halaman kunci pratinjau untuk tamu
         if (!config.isLoggedIn && totalPdfPages > config.maxPreview) {
             const lockDiv = document.createElement('div');
             lockDiv.className = 'page-canvas-container locked-page';
@@ -242,6 +231,56 @@ document.addEventListener('DOMContentLoaded', async function () {
             bookContainer.appendChild(lockDiv);
         }
 
+        async function renderSinglePage(pageNum) {
+            if (pageNum < 1 || pageNum > pagesToRender) return;
+            if (renderedPages.has(pageNum) || renderingPages.has(pageNum)) return;
+
+            renderingPages.add(pageNum);
+            try {
+                const page = await pdfDoc.getPage(pageNum);
+                const viewport = page.getViewport({ scale: 1.8 });
+
+                const canvas = document.createElement('canvas');
+                const context = canvas.getContext('2d');
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+
+                const container = pageContainers[pageNum];
+                if (container) {
+                    container.innerHTML = '';
+                    container.appendChild(canvas);
+                }
+                renderedPages.add(pageNum);
+            } catch (err) {
+                console.error(`Gagal merender halaman ${pageNum}:`, err);
+            } finally {
+                renderingPages.delete(pageNum);
+            }
+        }
+
+        async function renderPageWindow(centerPage) {
+            await renderSinglePage(centerPage);
+            await renderSinglePage(centerPage + 1);
+
+            const neighbors = [centerPage - 1, centerPage + 2, centerPage + 3, centerPage - 2];
+            for (const p of neighbors) {
+                renderSinglePage(p);
+            }
+        }
+
+        const initialPage = (config.isLoggedIn && config.lastPage > 1 && config.lastPage <= pagesToRender)
+            ? config.lastPage
+            : 1;
+
+        loaderText.textContent = `Menyiapkan halaman ${initialPage}...`;
+        await renderPageWindow(initialPage);
+
+        // Langsung tampilkan buku begitu halaman awal siap
         loader.style.display = 'none';
         zoomStage.style.display = 'flex';
         btnPrev.disabled = false;
@@ -265,15 +304,86 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         pageFlip.loadFromHTML(document.querySelectorAll('.page-canvas-container'));
 
-        // Lompat ke halaman terakhir jika user sudah login
-        if (config.isLoggedIn && config.lastPage > 1 && config.lastPage <= totalPdfPages) {
-            pageFlip.flip(config.lastPage - 1);
+        if (initialPage > 1) {
+            pageFlip.turnToPage(initialPage - 1);
         }
+
+        // --- 5. KONTROL GEMINI LIVE & OTOMATIS BALIK HALAMAN ---
+        const btnLive   = document.getElementById('btn-gemini-live');
+        const liveLabel = document.getElementById('live-label');
+        const liveIcon  = document.getElementById('live-icon');
+        let isLiveActive = false;
+
+        async function getActiveCanvas() {
+            const currentPage = pageFlip.getCurrentPageIndex() + 1;
+            await renderSinglePage(currentPage);
+            const container = pageContainers[currentPage];
+            return container ? container.querySelector('canvas') : null;
+        }
+
+        // Otomatis pindah ke halaman berikutnya setelah selesai dibaca
+        if (window.geminiLiveReader) {
+            window.geminiLiveReader.onPageFinished = () => {
+                if (!isLiveActive) return;
+                const currentIdx = pageFlip.getCurrentPageIndex();
+                if ((currentIdx + 1) < pagesToRender) {
+                    pageFlip.flipNext();
+                } else {
+                    // Sudah sampai halaman terakhir -> hentikan sesi Live
+                    window.geminiLiveReader.stop();
+                    isLiveActive = false;
+                    if (liveIcon) liveIcon.className = 'fa-solid fa-headset me-1';
+                    if (liveLabel) liveLabel.textContent = 'Bacakan (Live)';
+                    btnLive?.classList.replace('btn-danger', 'btn-warning');
+                }
+            };
+        }
+
+        btnLive?.addEventListener('click', async () => {
+            if (!window.geminiLiveReader) {
+                alert('Modul gemini-live-reader.js belum termuat.');
+                return;
+            }
+
+            if (!isLiveActive) {
+                btnLive.disabled = true;
+                if (liveIcon) liveIcon.className = 'fa-solid fa-spinner fa-spin me-1';
+                if (liveLabel) liveLabel.textContent = 'Menghubungkan...';
+
+                const activeCanvas = await getActiveCanvas();
+                const ok = await window.geminiLiveReader.start(activeCanvas, config.bookTitle);
+                btnLive.disabled = false;
+
+                if (ok) {
+                    isLiveActive = true;
+                    if (liveIcon) liveIcon.className = 'fa-solid fa-stop-circle me-1';
+                    if (liveLabel) liveLabel.textContent = 'Hentikan Live';
+                    btnLive.classList.replace('btn-warning', 'btn-danger');
+                } else {
+                    if (liveIcon) liveIcon.className = 'fa-solid fa-headset me-1';
+                    if (liveLabel) liveLabel.textContent = 'Bacakan (Live)';
+                }
+            } else {
+                window.geminiLiveReader.stop();
+                isLiveActive = false;
+                if (liveIcon) liveIcon.className = 'fa-solid fa-headset me-1';
+                if (liveLabel) liveLabel.textContent = 'Bacakan (Live)';
+                btnLive.classList.replace('btn-danger', 'btn-warning');
+            }
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (isLiveActive && window.geminiLiveReader) {
+                window.geminiLiveReader.stop();
+            }
+        });
 
         const updatePageStatus = (currentIndex) => {
             const currentPage = currentIndex + 1;
             pageInfo.textContent = `Hal ${currentPage} / ${totalPdfPages}`;
             jumpInput.value = currentPage;
+
+            renderPageWindow(currentPage);
 
             if (config.isLoggedIn && currentPage <= totalPdfPages) {
                 const formData = new FormData();
@@ -290,9 +400,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         updatePageStatus(pageFlip.getCurrentPageIndex());
 
-        pageFlip.on('flip', (e) => {
+        pageFlip.on('flip', async (e) => {
             playFlipSound();
             updatePageStatus(e.data);
+            if (isLiveActive && window.geminiLiveReader) {
+                const activeCanvas = await getActiveCanvas();
+                window.geminiLiveReader.sendPageCanvas(activeCanvas);
+            }
         });
 
         btnPrev.addEventListener('click', () => pageFlip.flipPrev());
@@ -304,8 +418,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (e.key === 'ArrowRight') pageFlip.flipNext();
         });
 
-        // --- 5. FITUR LOMPAT HALAMAN (JUMP TO PAGE) ---
-        jumpForm.addEventListener('submit', (e) => {
+        // --- 6. FITUR LOMPAT HALAMAN (JUMP TO PAGE) ---
+        jumpForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             let targetPage = parseInt(jumpInput.value, 10);
 
@@ -316,8 +430,14 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
 
             jumpInput.value = targetPage;
+            await renderPageWindow(targetPage);
             pageFlip.turnToPage(targetPage - 1);
             playFlipSound();
+
+            if (isLiveActive && window.geminiLiveReader) {
+                const activeCanvas = await getActiveCanvas();
+                window.geminiLiveReader.sendPageCanvas(activeCanvas);
+            }
         });
 
     } catch (error) {

@@ -63,6 +63,6 @@
         window.ADMIN_ACTIVE_TAB = "<?= esc(session()->getFlashdata('active_tab') ?? '') ?>";
     </script>
     <script src="<?= base_url('assets/js/bootstrap.bundle.min.js') ?>"></script>
-    <script type="module" src="<?= base_url('assets/js/admin-dashboard.js?v=4') ?>"></script>
+    <script src="<?= base_url('assets/js/admin-dashboard.js?v=' . filemtime(FCPATH . 'assets/js/admin-dashboard.js')) ?>"></script>
 </body>
 </html>

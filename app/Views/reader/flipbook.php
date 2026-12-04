@@ -49,6 +49,13 @@
                     <i class="fa-solid fa-volume-high text-danger" id="sound-icon"></i>
                 </button>
 
+                <?php if ($isLoggedIn && ! empty($book['is_live_readable'])): ?>
+                    <button type="button" id="btn-gemini-live" class="btn btn-warning btn-sm rounded-pill fw-semibold px-3">
+                        <i class="fa-solid fa-headset me-1" id="live-icon"></i>
+                        <span id="live-label">Bacakan (Live)</span>
+                    </button>
+                <?php endif; ?>
+
                 <!-- Tombol Fullscreen -->
                 <button type="button" id="btn-fullscreen" class="btn btn-outline-dark btn-sm rounded-3" title="Layar Penuh">
                     <i class="fa-solid fa-expand" id="fullscreen-icon"></i>
@@ -124,13 +131,15 @@
             registerUrl: <?= json_encode(base_url('register')) ?>,
             saveProgressUrl: <?= json_encode(base_url('baca/save-progress')) ?>,
             csrfName: <?= json_encode(csrf_token()) ?>,
-            csrfHash: <?= json_encode(csrf_hash()) ?>
+            csrfHash: <?= json_encode(csrf_hash()) ?>,
+	    liveConfigUrl: "<?= base_url('baca/live-config') ?>"
         };
     </script>
 
     <!-- JS Lokal -->
     <script src="<?= base_url('assets/js/bootstrap.bundle.min.js') ?>"></script>
     <script src="<?= base_url('assets/vendor/page-flip/page-flip.browser.js') ?>"></script>
-    <script type="module" src="<?= base_url('assets/js/flipbook-reader.js') ?>"></script>
+    <script src="<?= base_url('assets/js/gemini-live-reader.js?v=6') ?>"></script>
+    <script type="module" src="<?= base_url('assets/js/flipbook-reader.js?v=6') ?>"></script>
 </body>
 </html>
